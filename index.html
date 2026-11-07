@@ -1,4 +1,4 @@
-<DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -35,7 +35,7 @@ body {
 .header {
   background:linear-gradient(135deg, #1e293b 0%, #1e40af 50%, #2563eb 100%);
   border-radius:24px; padding:28px 20px; text-align:center; color:white;
-  position:relative; overflow:hidden;
+position:relative; overflow:hidden;
   box-shadow:0 24px 48px -12px rgba(37,99,235,0.25), inset 0 1px 0 rgba(255,255,255,0.12);
   animation:enter 0.6s cubic-bezier(0.16,1,0.3,1);
   border:1px solid rgba(255,255,255,0.08);
@@ -89,6 +89,22 @@ input:focus { background:white; border-color:var(--blue); box-shadow:0 0 0 4px r
 .btn-primary:hover { transform:translateY(-1px); box-shadow:0 12px 28px -8px rgba(37,99,235,0.5); }
 .btn-primary:active { transform:translateY(0) scale(0.99); }
 .btn-primary:disabled { background:#94a3b8; box-shadow:none; cursor:not-allowed; transform:none; }
+
+/* NEW - SEE SENT LINKS BUTTON */
+.btn-see {
+  width:100%; padding:13px; margin-top:10px;
+  background:white; border:1.5px solid #e2e8f0; color:var(--text);
+  border-radius:12px; font-size:14px; font-weight:600; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:all 0.2s;
+}
+.btn-see:hover { border-color:#bfdbfe; background:#eff6ff; transform:translateY(-1px); }
+.btn-see.active { background:#0f172a; color:white; border-color:#0f172a; }
+.btn-see .arrow { transition:transform 0.3s; display:inline-block; }
+.btn-see.active .arrow { transform:rotate(180deg); }
+
+#listWrap { display:none; }
+#listWrap.show { display:block; animation:enter 0.4s both; }
 
 .list-title { font-size:13px; font-weight:600; color:var(--text); margin:6px 0 10px 4px; letter-spacing:-0.01em; }
 .link-card { background:white; padding:14px 14px 14px 16px; border-radius:12px; border:1px solid var(--border); margin-top:8px; position:relative; transition:all 0.25s cubic-bezier(0.16,1,0.3,1); animation:enter 0.4s both cubic-bezier(0.16,1,0.3,1); overflow:hidden; word-break:break-all; }
@@ -164,12 +180,18 @@ input:focus { background:white; border-color:var(--blue); box-shadow:0 0 0 4px r
     <div class="field"><label>Title</label><input id="title" type="text" placeholder="e.g. My project" autocomplete="off"></div>
     <div class="field"><label>URL</label><input id="url" type="url" placeholder="https://..." autocomplete="off"></div>
     <button id="btn" class="btn-primary">Send link</button>
+
+    <!-- NEW BUTTON -->
+    <button id="seeBtn" class="btn-see">👁️ See Sent Links <span class="arrow">▼</span></button>
   </div>
 
-  <div id="list"></div>
+  <!-- WRAPPED LIST - HIDDEN BY DEFAULT -->
+  <div id="listWrap">
+    <div id="list"></div>
+  </div>
 </div>
 
-<div class="version">v0.2</div>
+<div class="version">v0.3</div>
 
 <div id="donationModal"><div class="modal"><h3 style="font-family:Outfit,sans-serif; font-size:16px; font-weight:700;">Donation</h3><p style="font-size:12px; color:#64748b; margin-top:6px;">Scan to support — any UPI app</p><img src="./qr.jpg" alt="QR"><button class="modal-close" id="closeDon">Close</button></div></div>
 
@@ -178,7 +200,7 @@ input:focus { background:white; border-color:var(--blue); box-shadow:0 0 0 4px r
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbyIf5xBgfmGOIjGFeqkUZ6DzFYUiHi41W9ayiEcaUl2XNG3v1YLs8UX1PIBplzcxdO8/exec";
 
-// AGE GATE - FIXED WORKING
+// AGE GATE
 const ageGate = document.getElementById('ageGate');
 document.getElementById('btnYes').addEventListener('click', () => {
   localStorage.setItem('xmarket_age_verified','true');
@@ -195,7 +217,7 @@ if (localStorage.getItem('xmarket_age_verified') === 'true') {
   ageGate.classList.add('hide');
 }
 
-// TIME FORMATS - NOW WITH SECONDS
+// TIME FORMATS
 function format12Hour(d){
   let h=d.getHours(), a=h>=12?'PM':'AM';
   h=h%12; h=h?h:12;
@@ -221,7 +243,7 @@ function updateCountdown(){
   document.getElementById('s').innerText=String(Math.floor((diff%60000)/1000)).padStart(2,'0');
 
   const t12=format12Hour(target);
-  const n12=formatWithSeconds(now); // SECONDS ADDED HERE
+  const n12=formatWithSeconds(now);
   const zone=Intl.DateTimeFormat().resolvedOptions().timeZone.split('/').pop();
 
   const statusLabel=document.getElementById('statusLabel');
@@ -231,6 +253,7 @@ function updateCountdown(){
 
   if(isOpen){
     statusLabel.innerText='Contribution window closes in';
+    statusLabel.style.color='';
     subLabel.innerText='Closes at '+t12+' tonight';
     timeline.innerHTML='<div>Now<br><b>'+n12+'</b></div><div>Zone<br><b>'+zone+'</b></div><div>Closes at<br><b>'+t12+'</b></div>';
     if(btn){ btn.disabled=false; btn.innerText='Send link'; }
@@ -251,6 +274,29 @@ document.getElementById('donBtn').addEventListener('click',()=>donModal.classLis
 document.getElementById('closeDon').addEventListener('click',()=>donModal.classList.remove('show'));
 donModal.addEventListener('click',(e)=>{ if(e.target===donModal) donModal.classList.remove('show'); });
 
+// SEE SENT LINKS - NEW LOGIC
+let linksLoaded = false;
+let linksVisible = false;
+const seeBtn = document.getElementById('seeBtn');
+const listWrap = document.getElementById('listWrap');
+
+seeBtn.addEventListener('click', async () => {
+  linksVisible = !linksVisible;
+  if(linksVisible){
+    seeBtn.classList.add('active');
+    seeBtn.innerHTML = '👁️ Hide Sent Links <span class="arrow">▼</span>';
+    listWrap.classList.add('show');
+    // Load fresh every time you open
+    await loadLinks();
+    // Scroll to list
+    setTimeout(()=> listWrap.scrollIntoView({behavior:'smooth', block:'start'}), 100);
+  } else {
+    seeBtn.classList.remove('active');
+    seeBtn.innerHTML = '👁️ See Sent Links <span class="arrow">▼</span>';
+    listWrap.classList.remove('show');
+  }
+});
+
 // SEND LINK
 const sendBtn=document.getElementById('btn');
 sendBtn.addEventListener('click', async()=>{
@@ -265,26 +311,36 @@ sendBtn.addEventListener('click', async()=>{
     overlay.classList.add('show');
     setTimeout(()=>overlay.classList.remove('show'),1800);
     titleEl.value=''; urlEl.value='';
-    setTimeout(loadLinks,800);
+    // If list is open, refresh it. If closed, keep it closed.
+    if(linksVisible){ setTimeout(loadLinks,800); }    
+      linksLoaded = false;
   }catch(e){}
   finally{ sendBtn.disabled=false; sendBtn.innerText=orig; setTimeout(updateCountdown,400); }
 });
 document.getElementById('success-overlay').addEventListener('click', function(){ this.classList.remove('show'); });
 
 async function loadLinks(){
+  const listEl = document.getElementById('list');
+  listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#64748b;font-size:13px;">Loading links...</div>';
   try{
     const res=await fetch(API_URL);
     const data=await res.json();
     let html='<div class="list-title">Sent links • '+Math.max(0,data.length-1)+'</div>';
+    if(data.length <= 1){
+      html += '<div style="text-align:center;padding:20px;color:#64748b;font-size:13px;">No links yet. Be the first to send one!</div>';
+    }
     data.slice(1).reverse().forEach((row,i)=>{
       if(!row[0]||!row[1]) return;
       const safeTitle=row[0].replace(/</g,'&lt;');
       html+='<div class="link-card" style="animation-delay:'+(i*0.04)+'s"><b>'+safeTitle+'</b><a href="'+row[1]+'" target="_blank" rel="noopener">'+row[1]+'</a></div>';
     });
-    document.getElementById('list').innerHTML=html;
-  }catch(e){}
+    listEl.innerHTML=html;
+    linksLoaded = true;
+  }catch(e){
+    listEl.innerHTML = '<div style="text-align:center;padding:20px;color:#ef4444;font-size:13px;">Failed to load. Try again.</div>';
+  }
 }
-loadLinks();
+// NOTE: loadLinks() is NOT called on page load anymore - only when you click See Sent Links
 </script>
 </body>
 </html>
