@@ -1,27 +1,69 @@
-## Supported Versions
-| Version | Supported |
-| :--- | :--- |
-| v0.2 | ✅ Active |
-| v0.1 | ❌ No longer supported |
+X MARKET
 
-## Reporting a Vulnerability
-**Do not open a public issue.**
+SECURITY POLICY
 
-Report privately via:
-1. GitHub > Security > Report a vulnerability
-2. Or email: `s2kaushikkalita@gmail.com`
+Contribution Portal — Version 0.3
 
-We respond within 48 hours.
+Effective Version: 0.3
+Platform: X Market Contribution Portal
 
-## Security Overview of v0.2
+1. Purpose
 
-### 1. Age Verification
-- Implemented client-side 18+ gate with `localStorage: xmarket_age_verified`
-- Blur overlay `backdrop-filter: blur(28px)` prevents bypass by inspection
-- Under-18 users are blocked from DOM entirely
-- **Limitation:** Client-side only. For main website launch, we will enforce server-side verification.
+This security policy outlines the basic security measures and responsibilities associated with the X Market Contribution Portal v0.3.
 
-### 2. Data Submission
-```js
-const API_URL = "https://script.google.com/macros/s/.../exec";
-fetch(API_URL, { method: 'POST', mode: 'no-cors' })
+2. Data Collection
+
+The portal collects the following information from contributors:
+
+- Contribution title.
+- Submitted URL.
+
+The portal does not request passwords, payment information or other sensitive personal information through its contribution form.
+
+3. URL Validation
+
+- Only HTTP and HTTPS links are accepted.
+- Submitted URLs should be lawful and relevant to the portal.
+- Submission does not guarantee publication or approval.
+
+4. Data Storage
+
+Contribution information is submitted through a Google Apps Script API and stored using the connected Google service.
+
+Access to the underlying storage and administrative resources should be restricted to authorised maintainers.
+
+5. External Services
+
+The portal uses external services, including GitHub Pages for website hosting and Google Apps Script for contribution handling.
+
+Their respective security and privacy practices apply to the services they provide.
+
+6. User Responsibilities
+
+Contributors should:
+
+- Submit only lawful and appropriate links.
+- Avoid submitting confidential or sensitive information.
+- Ensure submitted URLs are accurate.
+- Never attempt to misuse or disrupt the portal.
+
+7. Security Limitations
+
+Although reasonable security measures are intended, no online platform can guarantee complete protection against every security threat.
+
+The portal's HTTP/HTTPS validation does not guarantee that a submitted destination is safe.
+
+8. Vulnerability Reporting
+
+Anyone identifying a potential security vulnerability should report it privately to the portal administrator rather than publicly sharing exploit details.
+
+9. Policy Updates
+
+This policy may be updated when new security improvements or portal features are introduced.
+
+10. Independence Notice
+
+X Market is an independently operated project and is not affiliated with, authorised by, or officially connected to any government department or authority.
+
+Document: X Market Contribution Portal Security Policy
+Version: 0.3
